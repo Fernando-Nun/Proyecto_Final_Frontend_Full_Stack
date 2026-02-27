@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getReclusos } from "@/app/utils/api/getReclusos";
+import { getReclusos, getAllReclusos } from "@/app/utils/api/getReclusos";
 import { isAuthenticated, getUserFromToken } from "@/lib/auth";
 import StatusBox from "@/components/StatusBox";
 import { HiUsers, HiUserAdd, HiEye, HiChevronLeft, HiChevronRight, HiSearch } from "react-icons/hi";
 
 export default function ReclusosPage() {
   const [reclusos, setReclusos] = useState([]);
+  // when true we fetch the full list instead of paginated results
+  // default to false so pagination works on initial load
+  const [showAll, setShowAll] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -24,21 +27,31 @@ export default function ReclusosPage() {
 
   useEffect(() => {
     loadReclusos();
-  }, [page]);
+  }, [page, showAll]);
 
   async function loadReclusos() {
     setLoading(true);
     setError("");
     try {
-      const data = await getReclusos(page, limit);
-      if (Array.isArray(data)) {
-        setReclusos(data);
+      let data;
+      if (showAll) {
+        // the endpoint /reclusos only returns activos by default on the API side
+        // the "all" route returns both activos y liberados
+        data = await getAllReclusos();
+        // /reclusos/all usually returns an array directly
+        setReclusos(Array.isArray(data) ? data : data || []);
         setTotalPages(1);
-      } else if (data && data.data) {
-        setReclusos(data.data);
-        setTotalPages(data.totalPages || 1);
       } else {
-        setReclusos(data || []);
+        data = await getReclusos(page, limit);
+        if (Array.isArray(data)) {
+          setReclusos(data);
+          setTotalPages(1);
+        } else if (data && data.data) {
+          setReclusos(data.data);
+          setTotalPages(data.totalPages || 1);
+        } else {
+          setReclusos(data || []);
+        }
       }
     } catch (err) {
       setError("Error al cargar los reclusos: " + err.message);
@@ -65,15 +78,26 @@ export default function ReclusosPage() {
             <p className="text-sm text-gray-500">Listado de registros del sistema</p>
           </div>
         </div>
-        {loggedIn && user?.role === "admin" && (
-          <Link
-            href="/reclusos/nuevo"
-            className="flex items-center gap-2 gradient-bg hover:opacity-90 text-white px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              setShowAll((v) => !v);
+              setPage(1); // reset to first page when switching mode
+            }}
+            className="text-sm px-4 py-2 border rounded-lg hover:bg-gray-100 transition"
           >
-            <HiUserAdd className="text-lg" />
-            Nuevo Recluso
-          </Link>
-        )}
+            {showAll ? "Ver sólo activos" : "Ver todos"}
+          </button>
+          {loggedIn && user?.role === "admin" && (
+            <Link
+              href="/reclusos/nuevo"
+              className="flex items-center gap-2 gradient-bg hover:opacity-90 text-white px-5 py-2.5 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
+            >
+              <HiUserAdd className="text-lg" />
+              Nuevo Recluso
+            </Link>
+          )}
+        </div>
       </div>
 
       {error && <StatusBox type="error" message={error} />}
@@ -153,29 +177,31 @@ export default function ReclusosPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-3 mt-8">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="flex items-center gap-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-            >
-              <HiChevronLeft className="text-lg" />
-              Anterior
-            </button>
-            <div className="flex items-center gap-1 px-4 py-2.5 bg-indigo-50 rounded-xl">
-              <span className="text-sm font-bold text-indigo-600">{page}</span>
-              <span className="text-sm text-gray-400">de</span>
-              <span className="text-sm font-bold text-indigo-600">{totalPages}</span>
+          {!showAll && (
+            <div className="flex items-center justify-center gap-3 mt-8">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="flex items-center gap-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              >
+                <HiChevronLeft className="text-lg" />
+                Anterior
+              </button>
+              <div className="flex items-center gap-1 px-4 py-2.5 bg-indigo-50 rounded-xl">
+                <span className="text-sm font-bold text-indigo-600">{page}</span>
+                <span className="text-sm text-gray-400">de</span>
+                <span className="text-sm font-bold text-indigo-600">{totalPages}</span>
+              </div>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="flex items-center gap-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              >
+                Siguiente
+                <HiChevronRight className="text-lg" />
+              </button>
             </div>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              className="flex items-center gap-1 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-            >
-              Siguiente
-              <HiChevronRight className="text-lg" />
-            </button>
-          </div>
+          )}
         </>
       )}
     </div>
