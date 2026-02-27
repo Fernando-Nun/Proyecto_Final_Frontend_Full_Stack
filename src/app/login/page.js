@@ -90,7 +90,7 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   className="w-full pl-10 pr-4 py-3 text-gray-700 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent focus:bg-white input-focus transition-all"
-                  placeholder="Tu contrase\u00f1a"
+                  placeholder={"Tu contrase\u00f1a"}
                 />
               </div>
             </div>
