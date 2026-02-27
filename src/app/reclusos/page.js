@@ -12,7 +12,7 @@ export default function ReclusosPage() {
   // when true we fetch the full list instead of paginated results
   // default to false so pagination works on initial load
   const [showAll, setShowAll] = useState(false);
-  const [page, setPage] = useState({pagina : 1, limite: 5 });
+  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
