@@ -44,13 +44,22 @@ export default function ReclusosPage() {
       } else {
         data = await getReclusos(page, limit);
         if (Array.isArray(data)) {
-          setReclusos(data);
-          setTotalPages(1);
+          // backend might ignore pagination and return full list
+          const full = data;
+          const pages = Math.ceil(full.length / limit);
+          setTotalPages(pages);
+          // show only current page slice client‑side
+          const start = (page - 1) * limit;
+          setReclusos(full.slice(start, start + limit));
         } else if (data && data.data) {
           setReclusos(data.data);
+          setTotalPages(data.totalPages || Math.ceil(data.data.length / limit));
+        } else if (data && typeof data === 'object') {
+          setReclusos(data.reclusos || data.items || []);
           setTotalPages(data.totalPages || 1);
         } else {
           setReclusos(data || []);
+          setTotalPages(1);
         }
       }
     } catch (err) {
